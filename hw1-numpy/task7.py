@@ -21,16 +21,26 @@ def simulate_month_revenue(
     Верните массив формы (n_sims,). Случайные числа берите из генератора с seed:
     при одинаковом seed результат должен быть одинаковым.
     """
-    # TODO: ваш код здесь
-    ...
+    rng = np.random.default_rng(seed)
+    monthly_visitors = n_days * visitors
+    purchase_counts = rng.binomial(monthly_visitors, conversion, size=n_sims)
+    revenues = np.zeros(n_sims)
+
+    for i in range(n_sims):
+        checks = rng.exponential(mean_check, size=purchase_counts[i])
+        revenues[i] = checks.sum()
+
+    return revenues
 
 
 def prob_reach_target(revenues: np.ndarray, target: float) -> float:
     """
     Посчитайте долю симуляций, в которых выручка не меньше target.
     """
-    # TODO: ваш код здесь
-    ...
+    if len(revenues) == 0:
+        return 0.0
+
+    return float(np.mean(revenues >= target))
 
 
 def min_conversion(
@@ -51,8 +61,13 @@ def min_conversion(
     n_days, visitors, mean_check и seed. Если ни одна конверсия из grid не подходит,
     верните np.nan.
     """
-    # TODO: ваш код здесь
-    ...
+    for conversion in grid:
+        revenues = simulate_month_revenue(n_sims, n_days, visitors, conversion, mean_check, seed)
+
+        if prob_reach_target(revenues, target) >= prob:
+            return float(conversion)
+
+    return np.nan
 
 
 if __name__ == "__main__":
