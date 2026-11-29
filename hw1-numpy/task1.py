@@ -19,8 +19,17 @@ def top_k(sales: np.ndarray, k: int) -> np.ndarray:
     Пример:
         top_k(np.array([5, 9, 5, 1]), 2) -> [1, 0]
     """
-    # TODO: ваш код здесь
-    ...
+    remaining = np.arange(len(sales))
+    result = []
+    count = min(k, len(sales))
+
+    for i in range(count):
+        position = np.argmax(sales[remaining])
+        product_index = remaining[position]
+        result.append(product_index)
+        remaining = np.delete(remaining, position)
+
+    return np.array(result, dtype=int)
 
 
 def ranks(sales: np.ndarray) -> np.ndarray:
@@ -32,8 +41,13 @@ def ranks(sales: np.ndarray) -> np.ndarray:
     Пример:
         ranks(np.array([10, 30, 20, 30])) -> [4, 1, 3, 1]
     """
-    # TODO: ваш код здесь
-    ...
+    result = np.zeros(len(sales), dtype=int)
+
+    for i in range(len(sales)):
+        better = np.sum(sales > sales[i])
+        result[i] = better + 1
+
+    return result
 
 
 def top_k_per_row(store_sales: np.ndarray, k: int) -> np.ndarray:
@@ -44,8 +58,14 @@ def top_k_per_row(store_sales: np.ndarray, k: int) -> np.ndarray:
     Пример:
         top_k_per_row(np.array([[1, 7, 7], [9, 0, 4]]), 2) -> [[1, 2], [0, 2]]
     """
-    # TODO: ваш код здесь
-    ...
+    num_stores, num_products = store_sales.shape
+    count = min(max(k, 0), num_products)
+    result = np.zeros((num_stores, count), dtype=int)
+
+    for i in range(num_stores):
+        result[i] = top_k(store_sales[i], count)
+
+    return result
 
 
 if __name__ == "__main__":
