@@ -17,8 +17,23 @@ def similarities(ratings: np.ndarray, user: int) -> np.ndarray:
     покупок каждого пользователя (включая самого user). Верните массив формы
     (n_users,). Если у одного из двух пользователей нет покупок, их близость - 0.
     """
-    # TODO: ваш код здесь
-    ...
+    purchases = ratings.astype(float)
+    target = purchases[user]
+    target_norm = np.linalg.norm(target)
+    result = np.zeros(len(purchases))
+
+    if target_norm == 0:
+        return result
+
+    for i in range(len(purchases)):
+        other = purchases[i]
+        other_norm = np.linalg.norm(other)
+
+        if other_norm != 0:
+            dot_product = np.sum(target * other)
+            result[i] = dot_product / (target_norm * other_norm)
+
+    return result
 
 
 def similar_users(ratings: np.ndarray, user: int, k: int) -> np.ndarray:
@@ -28,8 +43,11 @@ def similar_users(ratings: np.ndarray, user: int, k: int) -> np.ndarray:
     близости раньше идёт меньший индекс. Если других пользователей меньше k,
     верните всех.
     """
-    # TODO: ваш код здесь
-    ...
+    scores = similarities(ratings, user)
+    order = np.argsort(-scores, kind="stable")
+    other_users = order[order != user]
+
+    return other_users[:max(k, 0)]
 
 
 def recommend(ratings: np.ndarray, user: int, k_users: int, n_items: int) -> np.ndarray:
@@ -46,8 +64,20 @@ def recommend(ratings: np.ndarray, user: int, k_users: int, n_items: int) -> np.
         ratings = np.array([[1, 0, 0, 0], [1, 1, 0, 0], [1, 0, 1, 1], [0, 0, 0, 5]])
         recommend(ratings, 0, 2, 2) -> [1, 2]
     """
-    # TODO: ваш код здесь
-    ...
+    neighbors = similar_users(ratings, user, k_users)
+    scores = similarities(ratings, user)
+    item_scores = np.zeros(ratings.shape[1])
+
+    for neighbor in neighbors:
+        item_scores += scores[neighbor] * ratings[neighbor]
+
+    available = (ratings[user] == 0) & (item_scores > 0)
+    items = np.where(available)[0]
+
+    order = np.argsort(-item_scores[items], kind="stable")
+    ranked_items = items[order]
+
+    return ranked_items[:max(n_items, 0)]
 
 
 if __name__ == "__main__":
