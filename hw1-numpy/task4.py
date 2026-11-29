@@ -30,8 +30,30 @@ def weekly_report(daily: np.ndarray, first_weekday: int) -> dict:
         daily = np.arange(16).reshape(1, 16)    # первый день - среда
         weekly_report(daily, 2)["weeks"] -> [[[5, 6, 7, 8, 9, 10, 11]]]
     """
-    # TODO: ваш код здесь
-    ...
+    num_stores, num_days = daily.shape
+
+    start = (7 - first_weekday) % 7
+    num_weeks = (num_days - start) // 7
+    end = start + num_weeks * 7
+
+    weeks = daily[:, start:end].reshape(num_stores, num_weeks, 7)
+    profile = weeks.mean(axis=1)
+    best_weekday = profile.argmax(axis=1)
+
+    totals = weeks.sum(axis=2)
+    previous = totals[:, :-1]
+    current = totals[:, 1:]
+
+    growth = np.full(previous.shape, np.nan)
+    valid = previous != 0
+    growth[valid] = (current[valid] - previous[valid]) / previous[valid]
+
+    return {
+        "weeks": weeks,
+        "profile": profile,
+        "best_weekday": best_weekday,
+        "growth": growth,
+    }
 
 
 def drawdown_report(daily: np.ndarray) -> dict:
@@ -51,8 +73,34 @@ def drawdown_report(daily: np.ndarray) -> dict:
         r["depth"] -> [5, 0], r["peak_day"] -> [1, 0], r["trough_day"] -> [2, 0],
         r["relative"] -> [0.625, 0.0]
     """
-    # TODO: ваш код здесь
-    ...
+    num_stores, num_days = daily.shape
+
+    depth = np.zeros(num_stores, dtype=daily.dtype)
+    peak_day = np.zeros(num_stores, dtype=int)
+    trough_day = np.zeros(num_stores, dtype=int)
+    relative = np.zeros(num_stores)
+
+    for store in range(num_stores):
+        peak = 0
+
+        for day in range(1, num_days):
+            if daily[store, day] > daily[store, peak]:
+                peak = day
+
+            drop = daily[store, peak] - daily[store, day]
+
+            if drop > depth[store]:
+                depth[store] = drop
+                peak_day[store] = peak
+                trough_day[store] = day
+                relative[store] = drop / daily[store, peak]
+
+    return {
+        "depth": depth,
+        "peak_day": peak_day,
+        "trough_day": trough_day,
+        "relative": relative,
+    }
 
 
 if __name__ == "__main__":
