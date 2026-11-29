@@ -14,7 +14,7 @@ def mean_per_product(sales: np.ndarray) -> np.ndarray:
     Возвращает средние продажи каждого товара в день.
     sales - форма (n_products, n_days), результат - форма (n_products,).
     """
-    return sales.mean(axis=0)
+    return sales.mean(axis=1)
 
 
 def peak_cell(revenue: np.ndarray) -> tuple[int, int]:
@@ -23,7 +23,9 @@ def peak_cell(revenue: np.ndarray) -> tuple[int, int]:
     revenue - форма (n_products, n_days). При равенстве - первая пара при обходе по строкам.
     """
     idx = np.argmax(revenue)
-    return int(idx // revenue.shape[0]), int(idx % revenue.shape[0])
+    num_days = revenue.shape[1]
+
+    return int(idx // num_days), int(idx % num_days)
 
 
 def row_shares(matrix: np.ndarray) -> np.ndarray:
@@ -31,14 +33,21 @@ def row_shares(matrix: np.ndarray) -> np.ndarray:
     Возвращает долю каждого элемента в сумме своей строки, форма как у matrix.
     Для строки из нулей - нули.
     """
-    return matrix / matrix.sum(axis=1)
+    totals = matrix.sum(axis=1)
+    result = np.zeros(matrix.shape, dtype=float)
+
+    valid = totals != 0
+    result[valid] = matrix[valid] / totals[valid].reshape(-1, 1)
+
+    return result
 
 
 def count_in_range(values: np.ndarray, low: float, high: float) -> int:
     """
     Возвращает, сколько значений лежит в отрезке [low, high], включая обе границы.
     """
-    return int(np.logical_and(values >= low, values < high).sum())
+    inside = (values >= low) & (values <= high)
+    return int(inside.sum())
 
 
 def fill_missing(amounts: np.ndarray, value: float) -> np.ndarray:
@@ -46,8 +55,9 @@ def fill_missing(amounts: np.ndarray, value: float) -> np.ndarray:
     Возвращает копию amounts, в которой np.nan заменены на value.
     Исходный массив не меняется.
     """
-    result = amounts
-    result[result == np.nan] = value
+    result = amounts.copy()
+    result[np.isnan(result)] = value
+
     return result
 
 
