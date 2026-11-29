@@ -14,8 +14,8 @@ def revenue_matrix(sales: np.ndarray, prices: np.ndarray) -> np.ndarray:
     Посчитайте выручку каждого товара в каждый день (штуки × цена).
     Верните матрицу той же формы, что sales.
     """
-    # TODO: ваш код здесь
-    ...
+    prices_by_row = prices.reshape(-1, 1)
+    return sales * prices_by_row
 
 
 def daily_revenue(sales: np.ndarray, prices: np.ndarray) -> np.ndarray:
@@ -23,8 +23,8 @@ def daily_revenue(sales: np.ndarray, prices: np.ndarray) -> np.ndarray:
     Посчитайте выручку всего магазина за каждый день.
     Верните массив формы (n_days,).
     """
-    # TODO: ваш код здесь
-    ...
+    revenue = revenue_matrix(sales, prices)
+    return revenue.sum(axis=0)
 
 
 def best_product(sales: np.ndarray, prices: np.ndarray) -> int:
@@ -32,16 +32,17 @@ def best_product(sales: np.ndarray, prices: np.ndarray) -> int:
     Найдите товар, который принёс больше всего выручки за весь период.
     Верните его индекс. При равенстве верните меньший индекс.
     """
-    # TODO: ваш код здесь
-    ...
+    revenue = revenue_matrix(sales, prices)
+    totals = revenue.sum(axis=1)
+    return int(np.argmax(totals))
 
 
 def zero_sales_days(sales: np.ndarray) -> int:
     """
     Посчитайте, сколько было дней, в которые не продали ни одного товара.
     """
-    # TODO: ваш код здесь
-    ...
+    sold_by_day = sales.sum(axis=0)
+    return int(np.sum(sold_by_day == 0))
 
 
 def order_totals(orders: np.ndarray, prices: np.ndarray, discounts: np.ndarray) -> np.ndarray:
@@ -54,8 +55,9 @@ def order_totals(orders: np.ndarray, prices: np.ndarray, discounts: np.ndarray) 
     Пример:
         order_totals(np.array([[1, 2]]), np.array([100, 10]), np.array([0.5, 0])) -> [70.0]
     """
-    # TODO: ваш код здесь
-    ...
+    discounted_prices = prices * (1 - discounts)
+    item_totals = orders * discounted_prices
+    return item_totals.sum(axis=1)
 
 
 if __name__ == "__main__":
