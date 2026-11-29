@@ -28,8 +28,23 @@ def scale_features(X: np.ndarray, method: str, reference: np.ndarray | None = No
         scale_features(np.array([[1, 5], [3, 5]]), "minmax") -> [[0.0, 0.0], [1.0, 0.0]]
         scale_features(np.array([[2, 5]]), "minmax", np.array([[1, 5], [3, 5]])) -> [[0.5, 0.0]]
     """
-    # TODO: ваш код здесь
-    ...
+    if reference is None:
+        reference = X
+
+    if method == "minmax":
+        base = reference.min(axis=0)
+        scale = reference.max(axis=0) - base
+    elif method == "zscore":
+        base = reference.mean(axis=0)
+        scale = reference.std(axis=0)
+    else:
+        raise ValueError("Unknown scaling method")
+
+    result = np.zeros(X.shape, dtype=float)
+    valid = scale != 0
+    result[:, valid] = (X[:, valid] - base[valid]) / scale[valid]
+
+    return result
 
 
 def assign_segments(X: np.ndarray, centers: np.ndarray, method: str) -> np.ndarray:
@@ -40,8 +55,16 @@ def assign_segments(X: np.ndarray, centers: np.ndarray, method: str) -> np.ndarr
     с наименьшим евклидовым расстоянием в отмасштабированных признаках.
     Верните номера сегментов, форма (n_clients,). При равенстве - меньший номер.
     """
-    # TODO: ваш код здесь
-    ...
+    clients = scale_features(X, method)
+    scaled_centers = scale_features(centers, method, reference=X)
+    labels = np.zeros(len(X), dtype=int)
+
+    for i in range(len(X)):
+        difference = scaled_centers - clients[i]
+        distances_squared = (difference ** 2).sum(axis=1)
+        labels[i] = np.argmin(distances_squared)
+
+    return labels
 
 
 def segment_summary(X: np.ndarray, labels: np.ndarray, n_segments: int) -> dict:
@@ -58,8 +81,21 @@ def segment_summary(X: np.ndarray, labels: np.ndarray, n_segments: int) -> dict:
         segment_summary(np.array([[10], [20], [60]]), np.array([0, 0, 2]), 3)
         -> {"size": [2, 0, 1], "share": [0.667, 0.0, 0.333], "profile": [[15.0], [nan], [60.0]]}
     """
-    # TODO: ваш код здесь
-    ...
+    size = np.zeros(n_segments, dtype=int)
+    profile = np.full((n_segments, X.shape[1]), np.nan)
+
+    for segment in range(n_segments):
+        clients = X[labels == segment]
+        size[segment] = len(clients)
+
+        if len(clients) > 0:
+            profile[segment] = clients.mean(axis=0)
+
+    share = np.zeros(n_segments, dtype=float)
+    if len(X) > 0:
+        share = size / len(X)
+
+    return {"size": size, "share": share, "profile": profile}
 
 
 if __name__ == "__main__":
