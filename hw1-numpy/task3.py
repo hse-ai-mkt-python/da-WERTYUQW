@@ -19,8 +19,12 @@ def average_check(amounts: np.ndarray) -> float:
     Пример:
         average_check(np.array([100.0, np.nan, -50.0, 0.0, 300.0])) -> 200.0
     """
-    # TODO: ваш код здесь
-    ...
+    valid = amounts[amounts > 0]
+
+    if len(valid) == 0:
+        return 0.0
+
+    return float(valid.mean())
 
 
 def clip_outliers(amounts: np.ndarray, cap: float) -> np.ndarray:
@@ -32,8 +36,7 @@ def clip_outliers(amounts: np.ndarray, cap: float) -> np.ndarray:
     Пример:
         clip_outliers(np.array([10.0, 5000.0, np.nan]), 1000.0) -> [10.0, 1000.0, nan]
     """
-    # TODO: ваш код здесь
-    ...
+    return np.minimum(amounts, cap)
 
 
 def top_share(amounts: np.ndarray, k: int) -> float:
@@ -44,8 +47,14 @@ def top_share(amounts: np.ndarray, k: int) -> float:
     Пример:
         top_share(np.array([100.0, 300.0, np.nan, 600.0]), 1) -> 0.6
     """
-    # TODO: ваш код здесь
-    ...
+    valid = amounts[amounts > 0]
+
+    if len(valid) == 0 or k <= 0:
+        return 0.0
+
+    sorted_checks = np.sort(valid)
+    largest = sorted_checks[-k:]
+    return float(largest.sum() / valid.sum())
 
 
 if __name__ == "__main__":
