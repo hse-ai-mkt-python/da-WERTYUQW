@@ -29,8 +29,11 @@ def normalize_country(countries: pd.Series) -> pd.Series:
     Пример:
         normalize_country(pd.Series(["France", "EIRE", "hong kong"])) -> ["France", "Ireland", "Hong Kong"]
     """
-    # TODO: ваш код здесь
-    ...
+    cleaned = countries.str.strip()
+    aliases = cleaned.str.upper().map(COUNTRY_ALIASES)
+    names = cleaned.str.title()
+
+    return names.where(aliases.isna(), aliases)
 
 
 def customers_by_country(orders: pd.DataFrame) -> pd.Series:
@@ -42,8 +45,11 @@ def customers_by_country(orders: pd.DataFrame) -> pd.Series:
 
     Пример: клиенты 1 и 2 из "France", клиент 3 из "Spain" -> France 2, Spain 1.
     """
-    # TODO: ваш код здесь
-    ...
+    known = orders.dropna(subset=["customer_id"]).copy()
+    known["country"] = normalize_country(known["country"])
+
+    counts = known.groupby("country", sort=True)["customer_id"].nunique()
+    return counts.sort_values(ascending=False, kind="stable")
 
 
 def split_cancellations(orders: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
@@ -54,8 +60,11 @@ def split_cancellations(orders: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFram
 
     Пример: счета "536365", "C536379", "536380" -> (["536365", "536380"], ["C536379"]).
     """
-    # TODO: ваш код здесь
-    ...
+    is_cancelled = orders["invoice"].str.startswith("C", na=False)
+    regular = orders.loc[~is_cancelled].copy()
+    cancelled = orders.loc[is_cancelled].copy()
+
+    return regular, cancelled
 
 
 if __name__ == "__main__":
