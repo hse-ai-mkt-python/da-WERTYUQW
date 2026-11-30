@@ -18,8 +18,10 @@ def revenue_by_country(sales: pd.DataFrame) -> pd.Series:
 
     Пример: France - строки на 10 и 5, Spain - на 20 -> Spain 20, France 15.
     """
-    # TODO: ваш код здесь
-    ...
+    rows = sales.assign(revenue=sales["quantity"] * sales["price"])
+    totals = rows.groupby("country", sort=True)["revenue"].sum()
+
+    return totals.sort_values(ascending=False, kind="stable")
 
 
 def top_products(sales: pd.DataFrame, n: int) -> pd.Series:
@@ -30,8 +32,11 @@ def top_products(sales: pd.DataFrame, n: int) -> pd.Series:
 
     Пример: товар "A" продан на 50, "B" на 120, "C" на 60 -> top_products(sales, 2) -> B 120, C 60.
     """
-    # TODO: ваш код здесь
-    ...
+    rows = sales.assign(revenue=sales["quantity"] * sales["price"])
+    totals = rows.groupby("stock_code", sort=True)["revenue"].sum()
+    ranked = totals.sort_values(ascending=False, kind="stable")
+
+    return ranked.head(max(n, 0))
 
 
 def average_order_value(sales: pd.DataFrame) -> pd.Series:
@@ -41,8 +46,10 @@ def average_order_value(sales: pd.DataFrame) -> pd.Series:
 
     Пример: в Spain два счёта на 100 и 300 -> Spain 200.
     """
-    # TODO: ваш код здесь
-    ...
+    rows = sales.assign(revenue=sales["quantity"] * sales["price"])
+    orders = rows.groupby(["country", "invoice"], sort=True)["revenue"].sum()
+
+    return orders.groupby(level="country", sort=True).mean()
 
 
 if __name__ == "__main__":
