@@ -17,8 +17,24 @@ def monthly_pivot(sales: pd.DataFrame) -> pd.DataFrame:
     Пример: продажи France в 2010-11 на 40 и в 2011-01 на 20 -> столбцы
     "2010-11", "2010-12", "2011-01", строка France: 40, 0, 20.
     """
-    # TODO: ваш код здесь
-    ...
+    rows = sales.copy()
+    rows["month"] = rows["invoice_date"].dt.to_period("M")
+    rows["revenue"] = rows["quantity"] * rows["price"]
+
+    pivot = rows.pivot_table(
+        index="country",
+        columns="month",
+        values="revenue",
+        aggfunc="sum",
+        fill_value=0,
+    )
+
+    if len(pivot.columns) > 0:
+        months = pd.period_range(pivot.columns.min(), pivot.columns.max(), freq="M")
+        pivot = pivot.reindex(columns=months, fill_value=0)
+
+    pivot.columns = pivot.columns.astype(str)
+    return pivot.sort_index()
 
 
 def country_report(sales: pd.DataFrame) -> pd.DataFrame:
@@ -35,8 +51,21 @@ def country_report(sales: pd.DataFrame) -> pd.DataFrame:
     Пример: в Spain два счёта клиента 7 на 100 и 300 в 2010-11 и 2010-12 -> revenue 400,
     invoices 2, buyers 1, aov 200, best_month "2010-12".
     """
-    # TODO: ваш код здесь
-    ...
+    rows = sales.assign(revenue=sales["quantity"] * sales["price"])
+
+    report = rows.groupby("country", sort=True).agg(
+        revenue=("revenue", "sum"),
+        invoices=("invoice", "nunique"),
+        buyers=("customer_id", "nunique"),
+    )
+    report["aov"] = report["revenue"] / report["invoices"]
+
+    pivot = monthly_pivot(sales)
+    report["best_month"] = None
+    if len(pivot.columns) > 0:
+        report["best_month"] = pivot.idxmax(axis=1)
+
+    return report.sort_values("revenue", ascending=False, kind="stable")
 
 
 if __name__ == "__main__":
