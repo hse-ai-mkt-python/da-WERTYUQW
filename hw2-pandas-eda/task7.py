@@ -18,8 +18,15 @@ def daily_revenue(sales: pd.DataFrame) -> pd.Series:
     Пример: продажи 2010-05-03 на 20 и 2010-05-05 на 3 -> 2010-05-03: 20, 2010-05-04: 0,
     2010-05-05: 3.
     """
-    # TODO: ваш код здесь
-    ...
+    dates = sales["invoice_date"].dt.normalize()
+    revenue = sales["quantity"] * sales["price"]
+    totals = revenue.groupby(dates).sum()
+
+    if totals.empty:
+        return totals
+
+    all_days = pd.date_range(totals.index.min(), totals.index.max(), freq="D")
+    return totals.reindex(all_days, fill_value=0)
 
 
 def weekly_report(sales: pd.DataFrame) -> dict:
@@ -40,8 +47,23 @@ def weekly_report(sales: pd.DataFrame) -> dict:
     Пример: выручка по неделям с понедельников 2010-12-20, 2010-12-27, 2011-01-03 - 40, 0, 40 ->
     "wow": NaN, -100, NaN; "best_week": 2010-12-20; "zero_weeks": [2010-12-27].
     """
-    # TODO: ваш код здесь
-    ...
+    daily = daily_revenue(sales)
+    weekly = daily.resample("W-MON", label="left", closed="left").sum()
+
+    previous = weekly.shift(1)
+    wow = 100 * (weekly - previous) / previous.where(previous != 0)
+
+    best_week = pd.NaT
+    if not weekly.empty:
+        best_week = weekly.idxmax()
+
+    return {
+        "weekly": weekly,
+        "wow": wow,
+        "rolling_7d": daily.rolling(7).sum(),
+        "best_week": best_week,
+        "zero_weeks": weekly.index[weekly == 0].tolist(),
+    }
 
 
 if __name__ == "__main__":
