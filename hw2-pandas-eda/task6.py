@@ -18,8 +18,10 @@ def latest_profiles(customers: pd.DataFrame) -> pd.DataFrame:
     Пример: у клиента 5 строки с segment "retail" (updated_at 2010-01-10) и "vip"
     (updated_at 2010-06-01) -> остаётся строка "vip".
     """
-    # TODO: ваш код здесь
-    ...
+    ordered = customers.sort_values("updated_at", ascending=False, kind="stable")
+    latest = ordered.drop_duplicates(subset="customer_id")
+
+    return latest.sort_values("customer_id").reset_index(drop=True)
 
 
 def segment_report(sales: pd.DataFrame, customers: pd.DataFrame) -> pd.DataFrame:
@@ -37,8 +39,29 @@ def segment_report(sales: pd.DataFrame, customers: pd.DataFrame) -> pd.DataFrame
     Пример: клиент 1 (vip) - один счёт на 300, гость - счёт на 100 -> vip: revenue 300,
     share 0.75, invoices 1, buyers 1, aov 300; guest: 100, 0.25, 1, 0, 100.
     """
-    # TODO: ваш код здесь
-    ...
+    profiles = latest_profiles(customers)
+    segments = profiles.set_index("customer_id")["segment"]
+
+    rows = sales.copy()
+    rows["segment"] = rows["customer_id"].map(segments).fillna("unknown")
+    rows.loc[rows["customer_id"].isna(), "segment"] = "guest"
+    rows["revenue"] = rows["quantity"] * rows["price"]
+
+    report = rows.groupby("segment", sort=True).agg(
+        revenue=("revenue", "sum"),
+        invoices=("invoice", "nunique"),
+        buyers=("customer_id", "nunique"),
+    )
+
+    total_revenue = report["revenue"].sum()
+    report["share"] = 0.0
+    if total_revenue != 0:
+        report["share"] = report["revenue"] / total_revenue
+
+    report["aov"] = report["revenue"] / report["invoices"]
+
+    columns = ["revenue", "share", "invoices", "buyers", "aov"]
+    return report[columns].sort_values("revenue", ascending=False, kind="stable")
 
 
 if __name__ == "__main__":
