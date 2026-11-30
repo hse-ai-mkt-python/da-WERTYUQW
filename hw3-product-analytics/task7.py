@@ -24,8 +24,35 @@ def channel_report(users: pd.DataFrame, events: pd.DataFrame, spend: pd.DataFram
     Пример: a и b пришли из ads_search, a купил на 3000; затраты на ads_search - 600 и 400
     за две недели -> users 2, paying_users 1, spend 1000, revenue 3000, cac 500, romi 2.0.
     """
-    # TODO: ваш код здесь
-    ...
+    channel_names = pd.concat([users["channel"], spend["channel"]])
+    channels = pd.Index(sorted(channel_names.dropna().unique()), name="channel")
+    report = pd.DataFrame(index=channels)
+
+    counts = users.groupby("channel")["user_id"].nunique()
+    report["users"] = counts.reindex(channels, fill_value=0)
+
+    linked = events.merge(users[["user_id", "channel"]], on="user_id")
+    purchases = linked.loc[linked["event"] == "purchase"]
+    refunds = linked.loc[linked["event"] == "refund"]
+
+    paying = purchases.groupby("channel")["user_id"].nunique()
+    report["paying_users"] = paying.reindex(channels, fill_value=0)
+
+    costs = spend.groupby("channel")["spend"].sum()
+    report["spend"] = costs.reindex(channels, fill_value=0)
+
+    income = purchases.groupby("channel")["amount"].sum()
+    returned = refunds.groupby("channel")["amount"].sum()
+    report["revenue"] = income.reindex(channels, fill_value=0) - returned.reindex(
+        channels, fill_value=0
+    )
+
+    user_count = report["users"].where(report["users"] != 0)
+    nonzero_spend = report["spend"].where(report["spend"] != 0)
+    report["cac"] = nonzero_spend / user_count
+    report["romi"] = (report["revenue"] - report["spend"]) / nonzero_spend
+
+    return report
 
 
 if __name__ == "__main__":
