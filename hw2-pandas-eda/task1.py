@@ -31,8 +31,25 @@ def load_orders(path: str | Path) -> pd.DataFrame:
     Пример: строка "536365,1,85123A,...,25.03.2010 08:26,...,17850.0,..." превращается в
     invoice "536365", invoice_date 2010-03-25 08:26, customer_id 17850.
     """
-    # TODO: ваш код здесь
-    ...
+    types = {
+        "invoice": str,
+        "stock_code": str,
+        "description": str,
+        "currency": str,
+        "country": str,
+        "line_no": "int64",
+        "quantity": "int64",
+        "price": "float64",
+        "customer_id": "Int64",
+    }
+
+    orders = pd.read_csv(path, dtype=types)
+
+    date_format = "%d.%m.%Y %H:%M"
+    for column in ["invoice_date", "loaded_at"]:
+        orders[column] = pd.to_datetime(orders[column], format=date_format)
+
+    return orders
 
 
 def add_line_total(orders: pd.DataFrame) -> pd.DataFrame:
@@ -41,8 +58,10 @@ def add_line_total(orders: pd.DataFrame) -> pd.DataFrame:
 
     Пример: строка с quantity 6 и price 2.55 получает line_total 15.3.
     """
-    # TODO: ваш код здесь
-    ...
+    result = orders.copy()
+    result["line_total"] = result["quantity"] * result["price"]
+
+    return result
 
 
 def orders_in_period(orders: pd.DataFrame, start: str, end: str) -> pd.DataFrame:
@@ -52,8 +71,13 @@ def orders_in_period(orders: pd.DataFrame, start: str, end: str) -> pd.DataFrame
 
     Пример: orders_in_period(orders, "2010-12-01", "2010-12-31") - все строки декабря 2010.
     """
-    # TODO: ваш код здесь
-    ...
+    start_date = pd.Timestamp(start)
+    next_day = pd.Timestamp(end) + pd.Timedelta(days=1)
+
+    dates = orders["invoice_date"]
+    in_period = (dates >= start_date) & (dates < next_day)
+
+    return orders.loc[in_period].copy()
 
 
 if __name__ == "__main__":
