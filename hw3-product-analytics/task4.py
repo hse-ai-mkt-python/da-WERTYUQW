@@ -21,8 +21,39 @@ def audience_report(events: pd.DataFrame) -> dict:
     Пример: a активен 01.01 и 07.01, b - 03.01, данные с 01.01 по 07.01 -> dau 1, 0, 1, 0, 0, 0, 1;
     wau NaN за 01.01-06.01 и 2 за 07.01.
     """
-    # TODO: ваш код здесь
-    ...
+    users_by_day = {}
+    for day, rows in events.groupby("event_date"):
+        users_by_day[day] = set(rows["user_id"].dropna())
+
+    dates = pd.DatetimeIndex([], name="event_date")
+    if users_by_day:
+        dates = pd.date_range(
+            min(users_by_day), max(users_by_day), freq="D", name="event_date"
+        )
+
+    day_users = [users_by_day.get(day, set()) for day in dates]
+
+    dau = pd.Series([len(users) for users in day_users], index=dates, dtype=int)
+    wau = pd.Series(float("nan"), index=dates)
+    mau = pd.Series(float("nan"), index=dates)
+
+    for i in range(len(dates)):
+        if i >= 6:
+            week_users = set().union(*day_users[i - 6:i + 1])
+            wau.iloc[i] = len(week_users)
+
+        if i >= 27:
+            month_users = set().union(*day_users[i - 27:i + 1])
+            mau.iloc[i] = len(month_users)
+
+    stickiness = dau / mau.where(mau != 0)
+
+    return {
+        "dau": dau,
+        "wau": wau,
+        "mau": mau,
+        "stickiness": stickiness,
+    }
 
 
 if __name__ == "__main__":
