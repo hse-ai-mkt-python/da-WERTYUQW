@@ -26,8 +26,7 @@ def drop_export_duplicates(orders: pd.DataFrame) -> pd.DataFrame:
 
     Пример: строки (invoice, line_no) = (10, 1), (10, 2), (10, 1) -> остаются первые две.
     """
-    # TODO: ваш код здесь
-    ...
+    return orders.drop_duplicates(subset=["invoice", "line_no"]).copy()
 
 
 def to_gbp(orders: pd.DataFrame, fx_rates: pd.DataFrame) -> pd.DataFrame:
@@ -37,8 +36,17 @@ def to_gbp(orders: pd.DataFrame, fx_rates: pd.DataFrame) -> pd.DataFrame:
 
     Пример: price 12.0 в EUR в день, когда units_per_gbp = 1.2, -> price 10.0, currency "GBP".
     """
-    # TODO: ваш код здесь
-    ...
+    result = orders.copy()
+
+    keys = orders[["currency"]].copy()
+    keys["date"] = orders["invoice_date"].dt.normalize()
+    matched = keys.merge(fx_rates, on=["date", "currency"], how="left")
+
+    rates = matched["units_per_gbp"].where(matched["currency"] != "GBP", 1.0)
+    result["price"] = result["price"] / rates.to_numpy()
+    result["currency"] = "GBP"
+
+    return result
 
 
 def clean_orders(orders: pd.DataFrame, customers: pd.DataFrame, fx_rates: pd.DataFrame) -> dict:
@@ -60,8 +68,34 @@ def clean_orders(orders: pd.DataFrame, customers: pd.DataFrame, fx_rates: pd.Dat
     ценой -> в "sales" 86 строк, stats = {"export_duplicates": 3, "test_rows": 5,
     "cancellations": 4, "invalid_rows": 2}.
     """
-    # TODO: ваш код здесь
-    ...
+    unique = drop_export_duplicates(orders)
+
+    emails = customers["email"].str.strip().str.lower()
+    is_test = emails.str.endswith("@" + TEST_DOMAIN, na=False)
+    test_ids = customers.loc[is_test, "customer_id"].dropna()
+
+    test_rows = unique["customer_id"].isin(test_ids)
+    real = unique.loc[~test_rows]
+
+    is_cancelled = real["invoice"].str.startswith("C", na=False)
+    cancellations = real.loc[is_cancelled]
+    regular = real.loc[~is_cancelled]
+
+    invalid = (regular["quantity"] <= 0) | (regular["price"] <= 0)
+    sales = regular.loc[~invalid]
+
+    stats = {
+        "export_duplicates": len(orders) - len(unique),
+        "test_rows": int(test_rows.sum()),
+        "cancellations": len(cancellations),
+        "invalid_rows": int(invalid.sum()),
+    }
+
+    return {
+        "sales": to_gbp(sales, fx_rates),
+        "cancellations": to_gbp(cancellations, fx_rates),
+        "stats": stats,
+    }
 
 
 if __name__ == "__main__":
