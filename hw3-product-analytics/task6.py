@@ -30,8 +30,53 @@ def cohort_report(events: pd.DataFrame, users: pd.DataFrame, end_date: str) -> d
     и покупка на 1000 14.01, b - 07.01, c - 12.01; end_date "2026-01-25" -> sizes: 05.01 - 2,
     12.01 - 1; retention: 05.01 - 1.0, 0.5; 12.01 - 1.0, 0.0; ltv: 05.01 - 0, 500; 12.01 - 0, 0.
     """
-    # TODO: ваш код здесь
-    ...
+    end = pd.Timestamp(end_date)
+    people = users.loc[
+        users["signup_date"] <= end, ["user_id", "signup_date"]
+    ].copy()
+
+    weekdays = people["signup_date"].dt.dayofweek
+    people["cohort"] = people["signup_date"] - pd.to_timedelta(weekdays, unit="D")
+
+    sizes = people.groupby("cohort").size()
+    if not sizes.empty:
+        mondays = pd.date_range(
+            sizes.index.min(), sizes.index.max(), freq="W-MON", name="cohort"
+        )
+        sizes = sizes.reindex(mondays, fill_value=0)
+
+    last_signup = people.groupby("cohort")["signup_date"].max()
+    full_weeks = ((end - last_signup).dt.days + 1) // 7
+
+    week_count = 0
+    if not full_weeks.empty:
+        week_count = int(full_weeks.max())
+
+    retention = pd.DataFrame(
+        float("nan"), index=sizes.index, columns=range(week_count)
+    )
+    ltv = retention.copy()
+
+    activity = events.loc[events["event_date"] <= end].merge(people, on="user_id")
+    days = (activity["event_date"] - activity["signup_date"]).dt.days
+    activity = activity.assign(week=days // 7)
+
+    for cohort, weeks in full_weeks.items():
+        cohort_events = activity.loc[activity["cohort"] == cohort]
+        size = sizes.loc[cohort]
+        total_revenue = 0.0
+
+        for week in range(weeks):
+            rows = cohort_events.loc[cohort_events["week"] == week]
+            active_users = rows["user_id"].nunique()
+            purchases = rows.loc[rows["event"] == "purchase", "amount"].sum()
+            refunds = rows.loc[rows["event"] == "refund", "amount"].sum()
+            total_revenue += purchases - refunds
+
+            retention.loc[cohort, week] = active_users / size
+            ltv.loc[cohort, week] = total_revenue / size
+
+    return {"sizes": sizes, "retention": retention, "ltv": ltv}
 
 
 if __name__ == "__main__":
