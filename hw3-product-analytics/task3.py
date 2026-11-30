@@ -17,8 +17,17 @@ def arpu(events: pd.DataFrame, start: str, end: str) -> float:
 
     Пример: a купил на 1000 и вернул 200, b только открыл приложение -> (1000 - 200) / 2 = 400.
     """
-    # TODO: ваш код здесь
-    ...
+    in_period = events["event_date"].between(pd.Timestamp(start), pd.Timestamp(end))
+    period = events.loc[in_period]
+
+    active_users = period["user_id"].nunique()
+    if active_users == 0:
+        return float("nan")
+
+    purchases = period.loc[period["event"] == "purchase", "amount"].sum()
+    refunds = period.loc[period["event"] == "refund", "amount"].sum()
+
+    return float((purchases - refunds) / active_users)
 
 
 def arppu(events: pd.DataFrame, start: str, end: str) -> float:
@@ -28,8 +37,18 @@ def arppu(events: pd.DataFrame, start: str, end: str) -> float:
 
     Пример: a купил на 1000 и вернул 200, b только открыл приложение -> (1000 - 200) / 1 = 800.
     """
-    # TODO: ваш код здесь
-    ...
+    in_period = events["event_date"].between(pd.Timestamp(start), pd.Timestamp(end))
+    period = events.loc[in_period]
+
+    purchases = period.loc[period["event"] == "purchase"]
+    paying_users = purchases["user_id"].nunique()
+    if paying_users == 0:
+        return float("nan")
+
+    refunds = period.loc[period["event"] == "refund", "amount"].sum()
+    revenue = purchases["amount"].sum() - refunds
+
+    return float(revenue / paying_users)
 
 
 def average_check(events: pd.DataFrame, start: str, end: str) -> float:
@@ -38,8 +57,14 @@ def average_check(events: pd.DataFrame, start: str, end: str) -> float:
 
     Пример: у a покупки на 1000 и 500, у b - на 300 -> (1000 + 500 + 300) / 3 = 600.
     """
-    # TODO: ваш код здесь
-    ...
+    in_period = events["event_date"].between(pd.Timestamp(start), pd.Timestamp(end))
+    is_purchase = events["event"] == "purchase"
+    amounts = events.loc[in_period & is_purchase, "amount"]
+
+    if amounts.empty:
+        return float("nan")
+
+    return float(amounts.mean())
 
 
 if __name__ == "__main__":
