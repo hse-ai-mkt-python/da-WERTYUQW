@@ -18,8 +18,12 @@ def drop_resent_events(events: pd.DataFrame) -> pd.DataFrame:
     Пример: строки с event_id 7, 8, 7 и received_at 12:00:09, 12:00:03, 12:00:01 -> остаются
     вторая и третья строки (event_id 8 и 7).
     """
-    # TODO: ваш код здесь
-    ...
+    keys = events[["event_id", "received_at"]].reset_index(drop=True)
+    ordered = keys.sort_values("received_at", kind="stable")
+    first = ordered.drop_duplicates(subset="event_id")
+
+    positions = first.index.sort_values()
+    return events.iloc[positions].copy()
 
 
 def remove_internal(events: pd.DataFrame, users: pd.DataFrame) -> pd.DataFrame:
@@ -30,8 +34,10 @@ def remove_internal(events: pd.DataFrame, users: pd.DataFrame) -> pd.DataFrame:
     Пример: у пользователя "000042" channel "internal" -> все его события удаляются, события
     остальных пользователей остаются.
     """
-    # TODO: ваш код здесь
-    ...
+    internal_ids = users.loc[users["channel"] == "internal", "user_id"]
+    is_internal = events["user_id"].isin(internal_ids)
+
+    return events.loc[~is_internal].copy()
 
 
 def dau(events: pd.DataFrame) -> pd.Series:
@@ -42,8 +48,15 @@ def dau(events: pd.DataFrame) -> pd.Series:
 
     Пример: 10.01 события у a (три) и b, 12.01 - у a -> DAU 2, 0, 1 за 10.01, 11.01, 12.01.
     """
-    # TODO: ваш код здесь
-    ...
+    counts = events.groupby("event_date")["user_id"].nunique()
+
+    if counts.empty:
+        return counts
+
+    dates = pd.date_range(
+        counts.index.min(), counts.index.max(), freq="D", name="event_date"
+    )
+    return counts.reindex(dates, fill_value=0)
 
 
 if __name__ == "__main__":
